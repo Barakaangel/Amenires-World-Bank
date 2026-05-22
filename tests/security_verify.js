@@ -25,7 +25,7 @@ console.log('--- Security Verification ---');
 console.log('\n1. Testing generateSecurePassword:');
 try {
   const password = generateSecurePassword(32);
-  console.log(`Generated Password: ${password}`);
+  console.log(`Generated Password: [MASKED]`);
   console.log(`Length: ${password.length}`);
 
   const strength = validatePasswordStrength(password);
@@ -41,7 +41,7 @@ try {
 console.log('\n2. Testing initiateSMSReset (OTP generation):');
 try {
   const result = SelfServiceRecovery.initiateSMSReset('+1234567890');
-  console.log(`Generated OTP: ${result.otp}`);
+  console.log(`Generated OTP: [MASKED]`);
   console.log(`OTP Length: ${result.otp.length}`);
 
   const isSixDigits = /^\d{6}$/.test(result.otp);
