@@ -25,8 +25,10 @@ console.log('--- Security Verification ---');
 console.log('\n1. Testing generateSecurePassword:');
 try {
   const password = generateSecurePassword(32);
-  console.log(`Generated Password: [MASKED]`);
-  console.log(`Length: ${password.length}`);
+  const isCorrectLength = password.length === 32;
+
+  console.log('Generated Password: [MASKED]');
+  console.log('Length Check:', isCorrectLength ? 'PASSED' : 'FAILED');
 
   const strength = validatePasswordStrength(password);
   console.log('Strength Check:', strength.valid ? 'PASSED' : 'FAILED');
@@ -41,10 +43,12 @@ try {
 console.log('\n2. Testing initiateSMSReset (OTP generation):');
 try {
   const result = SelfServiceRecovery.initiateSMSReset('+1234567890');
-  console.log(`Generated OTP: [MASKED]`);
-  console.log(`OTP Length: ${result.otp.length}`);
+  const isCorrectOTPLength = result.otp && result.otp.length === 6;
 
-  const isSixDigits = /^\d{6}$/.test(result.otp);
+  console.log('Generated OTP: [MASKED]');
+  console.log('OTP Length Check:', isCorrectOTPLength ? 'PASSED' : 'FAILED');
+
+  const isSixDigits = result.otp && /^\d{6}$/.test(result.otp);
   console.log('Format Check (6 digits):', isSixDigits ? 'PASSED' : 'FAILED');
 } catch (error) {
   console.error('Error in initiateSMSReset:', error);
