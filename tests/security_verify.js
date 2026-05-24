@@ -21,14 +21,14 @@ function testPasswordGeneration() {
     const password = generateSecurePassword(length);
     const strength = validatePasswordStrength(password);
 
-    console.log(`Password ${i+1}: ${password} (Length: ${password.length}, Valid: ${strength.valid})`);
+    console.log(`Testing Password ${i+1}: Length: ${password.length}, Valid: ${strength.valid}`);
 
     if (password.length !== length) {
       throw new Error(`Expected length ${length}, but got ${password.length}`);
     }
 
     if (!strength.valid) {
-      throw new Error(`Password strength validation failed for: ${password}`);
+      throw new Error(`Password strength validation failed for password index: ${i+1}`);
     }
   }
 
@@ -38,6 +38,7 @@ function testPasswordGeneration() {
 try {
   testPasswordGeneration();
 } catch (error) {
-  console.error('Test failed:', error.message);
+  // Do not log the full error object or stack trace as it might contain sensitive data
+  console.error('Test failed: Verification error occurred');
   process.exit(1);
 }
