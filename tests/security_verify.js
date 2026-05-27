@@ -25,7 +25,6 @@ function testGenerateSecurePassword() {
   console.log('Testing generateSecurePassword...');
   for (let i = 0; i < 5; i++) {
     const password = generateSecurePassword(24);
-    console.log(`Generated Password ${i + 1}: ${password}`);
 
     // Check length
     if (password.length !== 24) {
@@ -49,7 +48,6 @@ function testInitiateSMSReset() {
   console.log('\nTesting initiateSMSReset...');
   for (let i = 0; i < 5; i++) {
     const result = SelfServiceRecovery.initiateSMSReset('+1234567890');
-    console.log(`Generated OTP ${i + 1}: ${result.otp}`);
 
     if (result.otp.length !== 6) {
       throw new Error(`Invalid OTP length: expected 6, got ${result.otp.length}`);
