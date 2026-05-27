@@ -65,7 +65,6 @@ try {
   testInitiateSMSReset();
   console.log('\nAll security verification tests passed! 🛡️');
 } catch (error) {
-  console.error('\nSecurity verification failed:');
-  console.error(error.message);
+  console.error('\nSecurity verification failed');
   process.exit(1);
 }
