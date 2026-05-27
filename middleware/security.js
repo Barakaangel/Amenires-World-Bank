@@ -16,21 +16,26 @@ const generateSecurePassword = (length = 24) => {
   const symbols = '!@#$%^&*()_+-=[]{}|;:,.<>?';
   
   const allChars = uppercase + lowercase + numbers + symbols;
-  let password = '';
+  let passwordArr = [];
   
-  // Ensure at least one of each type
-  password += uppercase[Math.floor(Math.random() * uppercase.length)];
-  password += lowercase[Math.floor(Math.random() * lowercase.length)];
-  password += numbers[Math.floor(Math.random() * numbers.length)];
-  password += symbols[Math.floor(Math.random() * symbols.length)];
+  // Ensure at least one of each type using cryptographically secure random numbers
+  passwordArr.push(uppercase[crypto.randomInt(uppercase.length)]);
+  passwordArr.push(lowercase[crypto.randomInt(lowercase.length)]);
+  passwordArr.push(numbers[crypto.randomInt(numbers.length)]);
+  passwordArr.push(symbols[crypto.randomInt(symbols.length)]);
   
   // Fill the rest
-  for (let i = password.length; i < length; i++) {
-    password += allChars[Math.floor(Math.random() * allChars.length)];
+  for (let i = passwordArr.length; i < length; i++) {
+    passwordArr.push(allChars[crypto.randomInt(allChars.length)]);
   }
   
-  // Shuffle the password
-  return password.split('').sort(() => Math.random() - 0.5).join('');
+  // Cryptographically secure Fisher-Yates shuffle
+  for (let i = passwordArr.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(i + 1);
+    [passwordArr[i], passwordArr[j]] = [passwordArr[j], passwordArr[i]];
+  }
+
+  return passwordArr.join('');
 };
 
 /**
