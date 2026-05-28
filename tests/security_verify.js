@@ -21,8 +21,6 @@ function testGenerateSecurePassword() {
   const length = 32;
   const password = generateSecurePassword(length);
 
-  console.log(`Generated password: ${password}`);
-
   // Check length
   assert.strictEqual(password.length, length, 'Password length should match requested length');
 
@@ -43,7 +41,7 @@ function testGenerateSecurePassword() {
     assert.strictEqual(pwd.length, 24);
     const s = validatePasswordStrength(pwd);
     if (!s.valid) {
-        throw new Error(`Failed on iteration ${i}: ${pwd} - ${s.feedback.join(', ')}`);
+        throw new Error(`Failed on iteration ${i}: Password did not meet strength requirements - ${s.feedback.join(', ')}`);
     }
   }
 
