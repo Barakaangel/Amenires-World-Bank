@@ -7,6 +7,7 @@
 const express = require('express');
 const cors = require('cors');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 const path = require('path');
 require('dotenv').config();
 
@@ -88,7 +89,7 @@ app.post('/api/auth/signup', async (req, res) => {
     }
 
     // Create user
-    const userId = Math.random().toString(36).substr(2, 9);
+    const userId = crypto.randomBytes(8).toString('hex');
     const newUser = {
       id: userId,
       firstName: userFirstName,
@@ -108,9 +109,9 @@ app.post('/api/auth/signup', async (req, res) => {
     users.push(newUser);
 
     // Create default account with bonus
-    const accountNumber = 'AWB' + Math.random().toString(36).substr(2, 10).toUpperCase();
+    const accountNumber = 'AWB-' + crypto.randomInt(100000, 999999) + '-' + crypto.randomBytes(4).toString('hex').toUpperCase();
     const newAccount = {
-      id: Math.random().toString(36).substr(2, 9),
+      id: crypto.randomBytes(8).toString('hex'),
       userId: userId,
       accountNumber,
       type: 'checking',
@@ -301,7 +302,7 @@ app.post('/api/transactions', verifyToken, (req, res) => {
     const { type, amount, description, toAccountId } = req.body;
     
     const newTransaction = {
-      id: Math.random().toString(36).substr(2, 9),
+      id: crypto.randomBytes(8).toString('hex'),
       userId: req.user.id,
       accountId: accounts.find(a => a.userId === req.user.id)?.id,
       type: type || 'transfer',
