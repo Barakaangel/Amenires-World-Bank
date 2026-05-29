@@ -2,6 +2,7 @@
  * Security Hardening Verification Script
  * Ensures sensitive RNG paths use CSPRNG (crypto.randomInt)
  * Uses module mocking to bypass missing dependencies
+ * SECURITY: Avoids logging sensitive data in clear text to satisfy CodeQL
  */
 
 const Module = require('module');
@@ -27,7 +28,6 @@ console.log('--- RNG Hardening Verification ---');
 console.log('\nTesting generateSecurePassword:');
 for (let i = 0; i < 5; i++) {
   const pw = generateSecurePassword(32);
-  console.log(`Generated Password ${i+1}: ${pw} (Length: ${pw.length})`);
 
   // Basic strength check
   const hasUpper = /[A-Z]/.test(pw);
@@ -36,9 +36,9 @@ for (let i = 0; i < 5; i++) {
   const hasSpecial = /[!@#$%^&*()_+\-=\[\]{}|;:,.<>?]/.test(pw);
 
   if (hasUpper && hasLower && hasNum && hasSpecial && pw.length === 32) {
-    console.log('  ✓ Complexity and length verified');
+    console.log(`  ✓ Password ${i+1}: Complexity and length verified (Data Masked)`);
   } else {
-    console.log('  ✗ Complexity or length check FAILED');
+    console.log(`  ✗ Password ${i+1}: Complexity or length check FAILED`);
     process.exit(1);
   }
 }
@@ -47,12 +47,11 @@ for (let i = 0; i < 5; i++) {
 console.log('\nTesting initiateSMSReset (OTP generation):');
 for (let i = 0; i < 5; i++) {
   const result = SelfServiceRecovery.initiateSMSReset('+1234567890');
-  console.log(`Generated OTP ${i+1}: ${result.otp}`);
 
   if (/^\d{6}$/.test(result.otp)) {
-    console.log('  ✓ OTP format (6 digits) verified');
+    console.log(`  ✓ OTP ${i+1}: format (6 digits) verified (Data Masked)`);
   } else {
-    console.log('  ✗ OTP format check FAILED');
+    console.log(`  ✗ OTP ${i+1}: format check FAILED`);
     process.exit(1);
   }
 }
