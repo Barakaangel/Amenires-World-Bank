@@ -19,12 +19,10 @@ function testGenerateSecurePassword() {
 
   // Test default length
   const pwd1 = generateSecurePassword();
-  console.log('Generated (24):', pwd1);
   assert.strictEqual(pwd1.length, 24, 'Default length should be 24');
 
   // Test custom length
   const pwd2 = generateSecurePassword(32);
-  console.log('Generated (32):', pwd2);
   assert.strictEqual(pwd2.length, 32, 'Length should be 32');
 
   // Test character classes
