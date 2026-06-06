@@ -357,14 +357,16 @@ function buildCSP(directives) {
 
 /**
  * WAF Middleware
+ * Scans request body, query, and params for malicious patterns
+ * Note: Body parser MUST be registered before this middleware
  */
 const wafMiddleware = (req, res, next) => {
   const violations = [];
 
-  // Check SQL injection
-  const body = JSON.stringify(req.body);
-  const query = JSON.stringify(req.query);
-  const params = JSON.stringify(req.params);
+  // Check SQL injection - Use fallback to empty object if parts are missing
+  const body = JSON.stringify(req.body || {});
+  const query = JSON.stringify(req.query || {});
+  const params = JSON.stringify(req.params || {});
   const combinedInput = `${body} ${query} ${params}`;
 
   for (const pattern of WAFRules.SQL_INJECTION_PATTERNS) {
