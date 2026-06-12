@@ -38,11 +38,10 @@ const {
 
 // Enhanced Security Middleware Stack
 app.use(securityHeaders);
-app.use(wafMiddleware);
 app.use(ipFilterMiddleware);
 app.use(requestSizeLimit('10kb'));
 
-// Rate Limiting
+// Rate Limiting - High in the stack for DoS protection
 app.use('/api/', globalRateLimiter);
 app.use('/api/auth', authRateLimiter);
 app.use('/api/auth/login', loginRateLimiter);
@@ -61,14 +60,17 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
-// Body Parser
+// Body Parser - MUST be before WAF and sanitization to parse JSON bodies
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 
-// Data Sanitization
+// Data Sanitization - MUST be after body parser
 app.use(mongoSanitize());
 app.use(xss());
 app.use(hpp());
+
+// WAF Middleware - MUST be after body parser and sanitization to inspect parsed content
+app.use(wafMiddleware);
 
 // Compression
 app.use(compression());
