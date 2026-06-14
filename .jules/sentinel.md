@@ -1,0 +1,4 @@
+## 2026-06-14 - [CRITICAL] WAF Bypass via Middleware Misordering
+**Vulnerability:** The regex-based Web Application Firewall (`wafMiddleware`) was positioned before the body-parsing middleware (`express.json()`) in `server.js`. This caused the WAF to attempt inspection of `req.body` while it was still `undefined`, effectively bypassing all security checks for POST/PUT request bodies.
+**Learning:** In Express.js, security middleware that relies on the request body (like WAFs or custom validators) must be ordered after body-parsing middleware. Failure to do so renders body inspection logic silent and ineffective.
+**Prevention:** Always verify that body-parsing occurs before security inspection. Add automated tests that specifically attempt to bypass security filters using validly formatted but malicious JSON payloads.

@@ -38,7 +38,6 @@ const {
 
 // Enhanced Security Middleware Stack
 app.use(securityHeaders);
-app.use(wafMiddleware);
 app.use(ipFilterMiddleware);
 app.use(requestSizeLimit('10kb'));
 
@@ -61,9 +60,12 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
-// Body Parser
+// Body Parser - Must be before WAF to allow inspection of parsed bodies
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
+
+// WAF Middleware - Must be after Body Parser to inspect parsed request bodies
+app.use(wafMiddleware);
 
 // Data Sanitization
 app.use(mongoSanitize());
