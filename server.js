@@ -38,7 +38,6 @@ const {
 
 // Enhanced Security Middleware Stack
 app.use(securityHeaders);
-app.use(wafMiddleware);
 app.use(ipFilterMiddleware);
 app.use(requestSizeLimit('10kb'));
 
@@ -64,6 +63,9 @@ app.use(cors({
 // Body Parser
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
+
+// Web Application Firewall (Must be after body-parser to inspect JSON payloads)
+app.use(wafMiddleware);
 
 // Data Sanitization
 app.use(mongoSanitize());
