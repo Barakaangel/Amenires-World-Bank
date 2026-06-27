@@ -36,22 +36,10 @@ const {
   loginSlowDown
 } = require('./middleware/infrastructureHardening');
 
-// Enhanced Security Middleware Stack
+// Enhanced Security Middleware Stack - Optimized for security and DoS resilience
 app.use(securityHeaders);
-app.use(wafMiddleware);
-app.use(ipFilterMiddleware);
-app.use(requestSizeLimit('10kb'));
-
-// Rate Limiting
-app.use('/api/', globalRateLimiter);
-app.use('/api/auth', authRateLimiter);
-app.use('/api/auth/login', loginRateLimiter);
-app.use('/api/transactions', transactionRateLimiter);
-app.use('/api/admin', sensitiveRateLimiter);
-
-// Slow Down Middleware
-app.use('/api/', apiSlowDown);
-app.use('/api/auth', loginSlowDown);
+app.use(ipFilterMiddleware); // Early block for blacklisted IPs
+app.use('/api/', globalRateLimiter); // Early rate limiting
 
 // CORS Configuration
 app.use(cors({
@@ -61,11 +49,27 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
-// Body Parser
+// Request size check before parsing body
+app.use(requestSizeLimit('10kb'));
+
+// Body Parser - MUST be before WAF to allow inspection of req.body
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 
-// Data Sanitization
+// WAF Middleware - Correctly ordered after body parsing
+app.use(wafMiddleware);
+
+// Specific Rate Limiting
+app.use('/api/auth', authRateLimiter);
+app.use('/api/auth/login', loginRateLimiter);
+app.use('/api/transactions', transactionRateLimiter);
+app.use('/api/admin', sensitiveRateLimiter);
+
+// Slow Down Middleware
+app.use('/api/', apiSlowDown);
+app.use('/api/auth', loginSlowDown);
+
+// Data Sanitization - Runs after body parsing
 app.use(mongoSanitize());
 app.use(xss());
 app.use(hpp());
