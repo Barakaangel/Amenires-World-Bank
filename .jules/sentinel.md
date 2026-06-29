@@ -1,0 +1,4 @@
+## 2026-06-27 - WAF Bypass via Middleware Ordering
+**Vulnerability:** The Web Application Firewall (WAF) was positioned before body-parsing middleware (`express.json()`). This caused the WAF to inspect an undefined `req.body`, effectively bypassing security checks for all JSON and URL-encoded payloads.
+**Learning:** `JSON.stringify(undefined)` returns a literal `"undefined"` or remains empty depending on usage, which fails regex-based security patterns. Content-dependent security middleware MUST run after the request body has been fully parsed and populated.
+**Prevention:** Implement a tiered middleware architecture: Tier 1 for infrastructure/DoS protection (IP filtering, global rate limits), Tier 2 for request validation (size limits), Tier 3 for parsing, and Tier 4 for content security (WAF, sanitization).
