@@ -37,21 +37,10 @@ const {
 } = require('./middleware/infrastructureHardening');
 
 // Enhanced Security Middleware Stack
+// Tier 1: Infrastructure Protection (Cheap checks, DoS mitigation)
 app.use(securityHeaders);
-app.use(wafMiddleware);
 app.use(ipFilterMiddleware);
-app.use(requestSizeLimit('10kb'));
-
-// Rate Limiting
 app.use('/api/', globalRateLimiter);
-app.use('/api/auth', authRateLimiter);
-app.use('/api/auth/login', loginRateLimiter);
-app.use('/api/transactions', transactionRateLimiter);
-app.use('/api/admin', sensitiveRateLimiter);
-
-// Slow Down Middleware
-app.use('/api/', apiSlowDown);
-app.use('/api/auth', loginSlowDown);
 
 // CORS Configuration
 app.use(cors({
@@ -61,14 +50,28 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
-// Body Parser
+// Tier 2: Request Validation (Body size limits before parsing)
+app.use(requestSizeLimit('10kb'));
+
+// Tier 3: Body Parsing (Expensive, required for deep inspection)
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 
-// Data Sanitization
+// Tier 4: Content Security (WAF & Sanitization - needs parsed body)
+app.use(wafMiddleware);
 app.use(mongoSanitize());
 app.use(xss());
 app.use(hpp());
+
+// Tier 5: Rate Limiting & Throttling (Specific endpoints)
+app.use('/api/auth', authRateLimiter);
+app.use('/api/auth/login', loginRateLimiter);
+app.use('/api/transactions', transactionRateLimiter);
+app.use('/api/admin', sensitiveRateLimiter);
+
+// Slow Down Middleware
+app.use('/api/', apiSlowDown);
+app.use('/api/auth', loginSlowDown);
 
 // Compression
 app.use(compression());
