@@ -36,24 +36,14 @@ const {
   loginSlowDown
 } = require('./middleware/infrastructureHardening');
 
-// Enhanced Security Middleware Stack
+// Enhanced Security Middleware Stack - Tiered Ordering
+// 1. Foundation Security & DoS Protection (Cheap checks)
 app.use(securityHeaders);
-app.use(wafMiddleware);
 app.use(ipFilterMiddleware);
 app.use(requestSizeLimit('10kb'));
-
-// Rate Limiting
 app.use('/api/', globalRateLimiter);
-app.use('/api/auth', authRateLimiter);
-app.use('/api/auth/login', loginRateLimiter);
-app.use('/api/transactions', transactionRateLimiter);
-app.use('/api/admin', sensitiveRateLimiter);
 
-// Slow Down Middleware
-app.use('/api/', apiSlowDown);
-app.use('/api/auth', loginSlowDown);
-
-// CORS Configuration
+// 2. Connectivity
 app.use(cors({
   origin: '*',
   credentials: true,
@@ -61,14 +51,23 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
-// Body Parser
+// 3. Body Parsing (Required for WAF to inspect POST/PUT payloads)
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 
-// Data Sanitization
+// 4. Content-Based Security (Expensive checks)
+app.use(wafMiddleware);
 app.use(mongoSanitize());
 app.use(xss());
 app.use(hpp());
+
+// 5. Specific Rate Limiting & Slow Down
+app.use('/api/auth', authRateLimiter);
+app.use('/api/auth/login', loginRateLimiter);
+app.use('/api/transactions', transactionRateLimiter);
+app.use('/api/admin', sensitiveRateLimiter);
+app.use('/api/', apiSlowDown);
+app.use('/api/auth', loginSlowDown);
 
 // Compression
 app.use(compression());
