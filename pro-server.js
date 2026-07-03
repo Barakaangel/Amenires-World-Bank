@@ -13,6 +13,12 @@ require('dotenv').config();
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Security check: Ensure JWT_SECRET is defined
+if (!process.env.JWT_SECRET) {
+  console.error('FATAL SECURITY ERROR: JWT_SECRET is not defined in environment variables');
+  process.exit(1);
+}
+
 // In-memory storage (replace with MongoDB in production)
 const users = [];
 const accounts = [];
@@ -33,7 +39,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 const generateToken = (userId, email, role) => {
   return jwt.sign(
     { id: userId, email, role },
-    process.env.JWT_SECRET || 'amenires-secret-key-2024',
+    process.env.JWT_SECRET,
     { expiresIn: '24h' }
   );
 };
@@ -46,7 +52,7 @@ const verifyToken = (req, res, next) => {
   
   const token = authHeader.split(' ')[1];
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'amenires-secret-key-2024');
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
     req.user = decoded;
     next();
   } catch (error) {

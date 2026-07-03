@@ -14,9 +14,12 @@ let users = [];
  * Generate JWT Token
  */
 const generateToken = (userId, email, role) => {
+  if (!process.env.JWT_SECRET) {
+    throw new Error('FATAL SECURITY ERROR: JWT_SECRET is not defined in environment variables');
+  }
   return jwt.sign(
     { id: userId, email, role },
-    process.env.JWT_SECRET || 'amenires-jwt-secret-key',
+    process.env.JWT_SECRET,
     { expiresIn: '24h' }
   );
 };
