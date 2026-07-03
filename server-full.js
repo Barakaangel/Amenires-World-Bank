@@ -7,6 +7,7 @@
 const express = require('express');
 const cors = require('cors');
 const jwt = require('jsonwebtoken');
+const rateLimit = require('express-rate-limit');
 const path = require('path');
 const crypto = require('crypto');
 require('dotenv').config();
@@ -34,8 +35,24 @@ const investments = [];
 const savingsGoals = [];
 const notifications = [];
 
-// Rate limiting storage
-const rateLimiter = new Map();
+// Rate Limiters
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  message: { success: false, message: 'Too many requests, please try again after 15 minutes' }
+});
+
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  message: { success: false, message: 'Too many requests, please try again after 15 minutes' }
+});
+
+const sensitiveLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 10,
+  message: { success: false, message: 'Too many sensitive operations, please try again after 1 hour' }
+});
 
 // Middleware
 app.use(cors({
@@ -44,40 +61,15 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+// Rate Limiting
+app.use('/api/auth', authLimiter);
+app.use('/api/', apiLimiter);
+
 
 // Serve static files
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/data', express.static(path.join(__dirname, 'data')));
 
-// Security middleware - Rate limiting
-const rateLimiterMiddleware = (req, res, next) => {
-  const ip = req.ip;
-  const now = Date.now();
-  const windowMs = 60 * 1000; // 1 minute
-  const maxRequests = 100;
-
-  if (rateLimiter.has(ip)) {
-    const data = rateLimiter.get(ip);
-    if (now - data.timestamp < windowMs) {
-      if (data.count >= maxRequests) {
-        return res.status(429).json({ 
-          success: false, 
-          message: 'Too many requests. Please try again later.' 
-        });
-      }
-      data.count++;
-    } else {
-      data.count = 1;
-      data.timestamp = now;
-    }
-  } else {
-    rateLimiter.set(ip, { count: 1, timestamp: now });
-  }
-
-  next();
-};
-
-app.use(rateLimiterMiddleware);
 
 // Helper Functions
 const generateToken = (userId, email, role) => {
@@ -788,7 +780,7 @@ app.get('/api/transactions/:transactionId', verifyToken, (req, res) => {
 // ================== TRANSFER ROUTES ==================
 
 // Make a transfer
-app.post('/api/transfers', verifyToken, (req, res) => {
+app.post('/api/transfers', sensitiveLimiter, verifyToken, (req, res) => {
   try {
     const { fromAccountId, toAccountNumber, amount, description, scheduledDate } = req.body;
 
@@ -950,7 +942,7 @@ app.get('/api/transfers', verifyToken, (req, res) => {
 // ================== DEPOSIT ROUTES ==================
 
 // Make a deposit
-app.post('/api/deposits', verifyToken, (req, res) => {
+app.post('/api/deposits', sensitiveLimiter, verifyToken, (req, res) => {
   try {
     const { accountId, amount, method, reference } = req.body;
 
@@ -1043,7 +1035,7 @@ app.post('/api/deposits', verifyToken, (req, res) => {
 // ================== WITHDRAWAL ROUTES ==================
 
 // Make a withdrawal
-app.post('/api/withdrawals', verifyToken, (req, res) => {
+app.post('/api/withdrawals', sensitiveLimiter, verifyToken, (req, res) => {
   try {
     const { accountId, amount, method, reference } = req.body;
 
@@ -1143,7 +1135,7 @@ app.post('/api/withdrawals', verifyToken, (req, res) => {
 // ================== BILL PAYMENT ROUTES ==================
 
 // Pay a bill
-app.post('/api/bills', verifyToken, (req, res) => {
+app.post('/api/bills', sensitiveLimiter, verifyToken, (req, res) => {
   try {
     const { accountId, billerName, billerCode, accountNumber, amount, scheduledDate } = req.body;
 
@@ -1275,7 +1267,7 @@ app.get('/api/cards', verifyToken, (req, res) => {
 });
 
 // Request new card
-app.post('/api/cards', verifyToken, (req, res) => {
+app.post('/api/cards', sensitiveLimiter, verifyToken, (req, res) => {
   try {
     const { accountId, type } = req.body;
 
@@ -1338,7 +1330,7 @@ app.post('/api/cards', verifyToken, (req, res) => {
 });
 
 // Freeze/Unfreeze card
-app.put('/api/cards/:cardId/status', verifyToken, (req, res) => {
+app.put('/api/cards/:cardId/status', sensitiveLimiter, verifyToken, (req, res) => {
   try {
     const { status } = req.body;
 
@@ -1385,7 +1377,7 @@ app.put('/api/cards/:cardId/status', verifyToken, (req, res) => {
 // ================== LOAN ROUTES ==================
 
 // Apply for loan
-app.post('/api/loans', verifyToken, (req, res) => {
+app.post('/api/loans', sensitiveLimiter, verifyToken, (req, res) => {
   try {
     const { type, amount, purpose, termMonths } = req.body;
 

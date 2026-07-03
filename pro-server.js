@@ -7,6 +7,7 @@
 const express = require('express');
 const cors = require('cors');
 const jwt = require('jsonwebtoken');
+const rateLimit = require('express-rate-limit');
 const path = require('path');
 require('dotenv').config();
 
@@ -18,6 +19,19 @@ if (!process.env.JWT_SECRET) {
   console.error('FATAL SECURITY ERROR: JWT_SECRET is not defined in environment variables');
   process.exit(1);
 }
+
+// Rate Limiters
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 20, // limit each IP to 20 requests per windowMs
+  message: { success: false, message: 'Too many requests, please try again after 15 minutes' }
+});
+
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  message: { success: false, message: 'Too many requests, please try again after 15 minutes' }
+});
 
 // In-memory storage (replace with MongoDB in production)
 const users = [];
@@ -31,9 +45,14 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+// Rate Limiting
+app.use('/api/auth', authLimiter);
+app.use('/api/', apiLimiter);
+
 
 // Serve static files
 app.use(express.static(path.join(__dirname, 'public')));
+
 
 // Helper Functions
 const generateToken = (userId, email, role) => {
