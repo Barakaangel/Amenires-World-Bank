@@ -5,9 +5,11 @@
 
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
+const { v4: uuidv4 } = require('uuid');
 
 /**
  * Generate Secure Password
+ * Using cryptographically secure random number generation
  */
 const generateSecurePassword = (length = 24) => {
   const uppercase = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -19,18 +21,24 @@ const generateSecurePassword = (length = 24) => {
   let password = '';
   
   // Ensure at least one of each type
-  password += uppercase[Math.floor(Math.random() * uppercase.length)];
-  password += lowercase[Math.floor(Math.random() * lowercase.length)];
-  password += numbers[Math.floor(Math.random() * numbers.length)];
-  password += symbols[Math.floor(Math.random() * symbols.length)];
+  password += uppercase[crypto.randomInt(0, uppercase.length)];
+  password += lowercase[crypto.randomInt(0, lowercase.length)];
+  password += numbers[crypto.randomInt(0, numbers.length)];
+  password += symbols[crypto.randomInt(0, symbols.length)];
   
   // Fill the rest
   for (let i = password.length; i < length; i++) {
-    password += allChars[Math.floor(Math.random() * allChars.length)];
+    password += allChars[crypto.randomInt(0, allChars.length)];
   }
   
-  // Shuffle the password
-  return password.split('').sort(() => Math.random() - 0.5).join('');
+  // Shuffle the password using Fisher-Yates with crypto.randomInt
+  const arr = password.split('');
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(0, i + 1);
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+
+  return arr.join('');
 };
 
 /**
@@ -95,6 +103,13 @@ const generateReferenceNumber = (prefix = 'REF') => {
 };
 
 /**
+ * Generate Transaction ID
+ */
+const generateTransactionId = () => {
+  return `TXN-${uuidv4().split('-')[0].toUpperCase()}-${Date.now().toString(36).toUpperCase()}`;
+};
+
+/**
  * Audit Log (simplified version)
  */
 const auditLog = async (action, userId, details = {}) => {
@@ -137,6 +152,7 @@ module.exports = {
   validatePasswordStrength,
   generateSecureToken,
   generateReferenceNumber,
+  generateTransactionId,
   auditLog,
   sanitizeInput,
   validateEmail,

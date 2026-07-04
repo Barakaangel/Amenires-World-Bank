@@ -36,24 +36,29 @@ const {
   loginSlowDown
 } = require('./middleware/infrastructureHardening');
 
-// Enhanced Security Middleware Stack
-app.use(securityHeaders);
-app.use(wafMiddleware);
-app.use(ipFilterMiddleware);
-app.use(requestSizeLimit('10kb'));
+// --- Tiered Security Middleware Stack ---
 
-// Rate Limiting
+// 1. Basic Security Headers (Apply to everything)
+app.use(securityHeaders);
+
+// 2. Cheap Connection-Level Checks (IP Filtering)
+app.use(ipFilterMiddleware);
+
+// 3. Rate Limiting (Prevent DoS before expensive operations)
 app.use('/api/', globalRateLimiter);
 app.use('/api/auth', authRateLimiter);
 app.use('/api/auth/login', loginRateLimiter);
 app.use('/api/transactions', transactionRateLimiter);
 app.use('/api/admin', sensitiveRateLimiter);
 
-// Slow Down Middleware
+// 4. Global Request Size Limit
+app.use(requestSizeLimit('10kb'));
+
+// 5. Slow Down Middleware
 app.use('/api/', apiSlowDown);
 app.use('/api/auth', loginSlowDown);
 
-// CORS Configuration
+// 6. CORS Configuration
 app.use(cors({
   origin: '*',
   credentials: true,
@@ -61,14 +66,19 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
-// Body Parser
+// 7. Body Parsers (Must be before WAF and Sanitization)
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 
-// Data Sanitization
+// 8. WAF Middleware (After body parsing to inspect body content)
+app.use(wafMiddleware);
+
+// 9. Data Sanitization (After WAF has cleared the request)
 app.use(mongoSanitize());
 app.use(xss());
 app.use(hpp());
+
+// --- End Security Middleware Stack ---
 
 // Compression
 app.use(compression());

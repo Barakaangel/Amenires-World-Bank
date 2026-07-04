@@ -4,7 +4,7 @@
  */
 
 const express = require('express');
-const { body, validationResult } = express-validator;
+const { body, validationResult } = require('express-validator');
 const { authenticate } = require('../middleware/auth');
 const { generateTransactionId, generateReferenceNumber } = require('../middleware/security');
 const { auditLog } = require('../middleware/security');
@@ -94,10 +94,11 @@ router.post('/transfer', authenticate, [
 
     // Perform transfer
     const amountDecimal = parseFloat(amount);
-    const reference = `TRF-${Date.now()}-${Math.random().toString(36).substring(7)}`;
+    const reference = generateReferenceNumber('TRF');
 
     // Debit from account
     const debitTransaction = await Transaction.create({
+      transactionId: generateTransactionId(),
       accountNumber: fromAcc.accountNumber,
       type: 'debit',
       category: 'internal',
@@ -109,6 +110,7 @@ router.post('/transfer', authenticate, [
       balanceAfter: fromAcc.getBalance() - amountDecimal,
       description: description || 'Transfer',
       notes,
+      reference,
       counterpartyName: toAcc.accountName,
       counterpartyAccount: toAcc.accountNumber,
       counterpartyBank: 'Amenires World Bank',
@@ -130,6 +132,7 @@ router.post('/transfer', authenticate, [
 
     // Credit to account
     const creditTransaction = await Transaction.create({
+      transactionId: generateTransactionId(),
       accountNumber: toAcc.accountNumber,
       type: 'credit',
       category: 'internal',
@@ -140,6 +143,7 @@ router.post('/transfer', authenticate, [
       balanceBefore: toAcc.getBalance(),
       balanceAfter: toAcc.getBalance() + amountDecimal,
       description: description || 'Transfer received',
+      reference,
       counterpartyName: fromAcc.accountName,
       counterpartyAccount: fromAcc.accountNumber,
       counterpartyBank: 'Amenires World Bank',
@@ -222,6 +226,7 @@ router.post('/deposit', authenticate, [
 
     // Create transaction
     const transaction = await Transaction.create({
+      transactionId: generateTransactionId(),
       accountNumber: account.accountNumber,
       type: 'credit',
       category: 'branch',
@@ -231,6 +236,7 @@ router.post('/deposit', authenticate, [
       balanceAfter: account.getBalance() + amountDecimal,
       description: description || 'Deposit',
       notes,
+      reference: generateReferenceNumber('DEP'),
       status: 'completed',
       processedAt: new Date(),
       settledAt: new Date(),
@@ -317,6 +323,7 @@ router.post('/withdrawal', authenticate, [
 
     // Create transaction
     const transaction = await Transaction.create({
+      transactionId: generateTransactionId(),
       accountNumber: account.accountNumber,
       type: 'debit',
       category: 'branch',
@@ -326,6 +333,7 @@ router.post('/withdrawal', authenticate, [
       balanceAfter: account.getBalance() - amountDecimal,
       description: description || 'Withdrawal',
       notes,
+      reference: generateReferenceNumber('WTH'),
       status: 'completed',
       processedAt: new Date(),
       settledAt: new Date(),
