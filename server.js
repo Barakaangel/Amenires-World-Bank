@@ -36,18 +36,12 @@ const {
   loginSlowDown
 } = require('./middleware/infrastructureHardening');
 
-// Enhanced Security Middleware Stack
+// Enhanced Security Middleware Stack (Tiered Defense)
+// Tier 1: Cheap, stateless checks (IP Filter, Rate Limiting, Size Limits)
 app.use(securityHeaders);
-app.use(wafMiddleware);
 app.use(ipFilterMiddleware);
-app.use(requestSizeLimit('10kb'));
-
-// Rate Limiting
 app.use('/api/', globalRateLimiter);
-app.use('/api/auth', authRateLimiter);
-app.use('/api/auth/login', loginRateLimiter);
-app.use('/api/transactions', transactionRateLimiter);
-app.use('/api/admin', sensitiveRateLimiter);
+app.use(requestSizeLimit('10kb'));
 
 // Slow Down Middleware
 app.use('/api/', apiSlowDown);
@@ -61,14 +55,21 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
-// Body Parser
+// Tier 2: Body Parsing (Necessary for content-aware inspection)
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 
-// Data Sanitization
+// Tier 3: Content-aware inspection and sanitization
+app.use(wafMiddleware); // Moved here to ensure req.body is populated
 app.use(mongoSanitize());
 app.use(xss());
 app.use(hpp());
+
+// Specific Rate Limiting (Path-specific)
+app.use('/api/auth', authRateLimiter);
+app.use('/api/auth/login', loginRateLimiter);
+app.use('/api/transactions', transactionRateLimiter);
+app.use('/api/admin', sensitiveRateLimiter);
 
 // Compression
 app.use(compression());
