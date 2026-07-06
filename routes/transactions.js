@@ -4,10 +4,9 @@
  */
 
 const express = require('express');
-const { body, validationResult } = express-validator;
+const { body, validationResult } = require('express-validator');
 const { authenticate } = require('../middleware/auth');
-const { generateTransactionId, generateReferenceNumber } = require('../middleware/security');
-const { auditLog } = require('../middleware/security');
+const { generateReferenceNumber, auditLog } = require('../middleware/security');
 
 const Account = require('../models/Account');
 const Transaction = require('../models/Transaction');
