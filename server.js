@@ -36,20 +36,18 @@ const {
   loginSlowDown
 } = require('./middleware/infrastructureHardening');
 
-// Enhanced Security Middleware Stack
+// Tiered Security Middleware Stack
+// Tier 1: Connection & Request Hardening (Cheap checks)
 app.use(securityHeaders);
-app.use(wafMiddleware);
 app.use(ipFilterMiddleware);
 app.use(requestSizeLimit('10kb'));
 
-// Rate Limiting
+// Tier 2: Rate Limiting & Throttling (Prevent DoS)
 app.use('/api/', globalRateLimiter);
 app.use('/api/auth', authRateLimiter);
 app.use('/api/auth/login', loginRateLimiter);
 app.use('/api/transactions', transactionRateLimiter);
 app.use('/api/admin', sensitiveRateLimiter);
-
-// Slow Down Middleware
 app.use('/api/', apiSlowDown);
 app.use('/api/auth', loginSlowDown);
 
@@ -61,11 +59,12 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
-// Body Parser
+// Tier 3: Request Normalization & Parsing
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 
-// Data Sanitization
+// Tier 4: Content Inspection & Sanitization (Expensive checks)
+app.use(wafMiddleware); // WAF now has access to parsed req.body
 app.use(mongoSanitize());
 app.use(xss());
 app.use(hpp());
