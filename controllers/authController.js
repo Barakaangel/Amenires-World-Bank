@@ -14,9 +14,13 @@ let users = [];
  * Generate JWT Token
  */
 const generateToken = (userId, email, role) => {
+  if (!process.env.JWT_SECRET) {
+    console.error('CRITICAL: JWT_SECRET is missing. Token generation will fail.');
+    throw new Error('Security configuration error');
+  }
   return jwt.sign(
     { id: userId, email, role },
-    process.env.JWT_SECRET || 'amenires-jwt-secret-key',
+    process.env.JWT_SECRET,
     { expiresIn: '24h' }
   );
 };
