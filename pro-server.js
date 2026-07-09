@@ -10,6 +10,16 @@ const jwt = require('jsonwebtoken');
 const path = require('path');
 require('dotenv').config();
 
+// Mandatory Security Check: Ensure JWT_SECRET is configured
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET === 'amenires-jwt-secret-key' || process.env.JWT_SECRET === 'amenires-secret-key-2024') {
+  console.error('CRITICAL SECURITY ERROR: JWT_SECRET is not properly configured in environment variables.');
+  console.error('Applications running with default or missing secrets are vulnerable to token forgery.');
+  if (process.env.NODE_ENV === 'production') {
+    console.error('FATAL: Refusing to start in production mode without secure JWT_SECRET.');
+    process.exit(1);
+  }
+}
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -31,9 +41,12 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 // Helper Functions
 const generateToken = (userId, email, role) => {
+  if (!process.env.JWT_SECRET) {
+    throw new Error('Security configuration error: JWT_SECRET missing');
+  }
   return jwt.sign(
     { id: userId, email, role },
-    process.env.JWT_SECRET || 'amenires-secret-key-2024',
+    process.env.JWT_SECRET,
     { expiresIn: '24h' }
   );
 };
@@ -46,7 +59,10 @@ const verifyToken = (req, res, next) => {
   
   const token = authHeader.split(' ')[1];
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'amenires-secret-key-2024');
+    if (!process.env.JWT_SECRET) {
+      throw new Error('Security configuration error: JWT_SECRET missing');
+    }
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
     req.user = decoded;
     next();
   } catch (error) {

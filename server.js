@@ -18,6 +18,16 @@ const fs = require('fs');
 const path = require('path');
 require('dotenv').config();
 
+// Mandatory Security Check: Ensure JWT_SECRET is configured
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET === 'amenires-jwt-secret-key' || process.env.JWT_SECRET === 'amenires-secret-key-2024') {
+  console.error('CRITICAL SECURITY ERROR: JWT_SECRET is not properly configured in environment variables.');
+  console.error('Applications running with default or missing secrets are vulnerable to token forgery.');
+  if (process.env.NODE_ENV === 'production') {
+    console.error('FATAL: Refusing to start in production mode without secure JWT_SECRET.');
+    process.exit(1);
+  }
+}
+
 const app = express();
 
 // Import Security Middleware
@@ -36,13 +46,14 @@ const {
   loginSlowDown
 } = require('./middleware/infrastructureHardening');
 
-// Enhanced Security Middleware Stack
+// Tiered Security Middleware Stack
+
+// Tier 1: Connection & Request Hardening (Cheap checks)
 app.use(securityHeaders);
-app.use(wafMiddleware);
 app.use(ipFilterMiddleware);
 app.use(requestSizeLimit('10kb'));
 
-// Rate Limiting
+// Tier 2: Rate Limiting
 app.use('/api/', globalRateLimiter);
 app.use('/api/auth', authRateLimiter);
 app.use('/api/auth/login', loginRateLimiter);
@@ -61,11 +72,13 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
-// Body Parser
+// Tier 3: Body Parsing (Necessary for content inspection)
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 
-// Data Sanitization
+// Tier 4: Content Inspection & Data Sanitization (Expensive checks)
+// Note: wafMiddleware MUST run after express.json() to inspect JSON payloads
+app.use(wafMiddleware);
 app.use(mongoSanitize());
 app.use(xss());
 app.use(hpp());
