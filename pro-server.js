@@ -7,6 +7,7 @@
 const express = require('express');
 const cors = require('cors');
 const jwt = require('jsonwebtoken');
+const rateLimit = require('express-rate-limit');
 const path = require('path');
 require('dotenv').config();
 
@@ -22,6 +23,19 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET === 'amenires-jwt-secret-k
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+// Rate Limiting
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 20, // limit each IP to 20 requests per windowMs
+  message: { success: false, message: 'Too many requests from this IP, please try again after 15 minutes' }
+});
+
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  message: { success: false, message: 'Too many requests from this IP, please try again after 15 minutes' }
+});
 
 // In-memory storage (replace with MongoDB in production)
 const users = [];
@@ -73,7 +87,7 @@ const verifyToken = (req, res, next) => {
 // ================== AUTHENTICATION ROUTES ==================
 
 // Signup
-app.post('/api/auth/signup', async (req, res) => {
+app.post('/api/auth/signup', authLimiter, async (req, res) => {
   try {
     const { fullName, firstName, lastName, email, password, phone, country, accountType, currency } = req.body;
 
@@ -177,7 +191,7 @@ app.post('/api/auth/signup', async (req, res) => {
 });
 
 // Login
-app.post('/api/auth/login', async (req, res) => {
+app.post('/api/auth/login', authLimiter, async (req, res) => {
   try {
     const { email, password } = req.body;
 
@@ -223,7 +237,7 @@ app.post('/api/auth/login', async (req, res) => {
 });
 
 // Get current user
-app.get('/api/auth/me', verifyToken, (req, res) => {
+app.get('/api/auth/me', apiLimiter, verifyToken, (req, res) => {
   try {
     const user = users.find(u => u.id === req.user.id);
     
@@ -250,14 +264,14 @@ app.get('/api/auth/me', verifyToken, (req, res) => {
 });
 
 // Logout
-app.post('/api/auth/logout', (req, res) => {
+app.post('/api/auth/logout', apiLimiter, (req, res) => {
   res.json({ success: true, message: 'Logout successful' });
 });
 
 // ================== ACCOUNT ROUTES ==================
 
 // Get current user and accounts
-app.get('/api/user/profile', verifyToken, (req, res) => {
+app.get('/api/user/profile', apiLimiter, verifyToken, (req, res) => {
   try {
     const user = users.find(u => u.id === req.user.id);
     
@@ -281,7 +295,7 @@ app.get('/api/user/profile', verifyToken, (req, res) => {
 });
 
 // Get accounts list
-app.get('/api/accounts', verifyToken, (req, res) => {
+app.get('/api/accounts', apiLimiter, verifyToken, (req, res) => {
   try {
     const userAccounts = accounts.filter(a => a.userId === req.user.id);
     res.json({
@@ -295,7 +309,7 @@ app.get('/api/accounts', verifyToken, (req, res) => {
 
 // ================== TRANSACTION ROUTES ==================
 
-app.get('/api/transactions', verifyToken, (req, res) => {
+app.get('/api/transactions', apiLimiter, verifyToken, (req, res) => {
   try {
     const userAccounts = accounts.filter(a => a.userId === req.user.id).map(a => a.id);
     const userTransactions = transactions.filter(t => 
@@ -312,7 +326,7 @@ app.get('/api/transactions', verifyToken, (req, res) => {
   }
 });
 
-app.post('/api/transactions', verifyToken, (req, res) => {
+app.post('/api/transactions', apiLimiter, verifyToken, (req, res) => {
   try {
     const { type, amount, description, toAccountId } = req.body;
     

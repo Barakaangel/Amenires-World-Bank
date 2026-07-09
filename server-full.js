@@ -7,6 +7,7 @@
 const express = require('express');
 const cors = require('cors');
 const jwt = require('jsonwebtoken');
+const rateLimit = require('express-rate-limit');
 const path = require('path');
 const crypto = require('crypto');
 require('dotenv').config();
@@ -23,6 +24,19 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET === 'amenires-jwt-secret-k
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+// Rate Limiting
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 20,
+  message: { success: false, message: 'Too many requests from this IP, please try again after 15 minutes' }
+});
+
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  message: { success: false, message: 'Too many requests from this IP, please try again after 15 minutes' }
+});
 
 // In-memory storage (replace with MongoDB in production)
 const users = [];
@@ -53,35 +67,8 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/data', express.static(path.join(__dirname, 'data')));
 
-// Security middleware - Rate limiting
-const rateLimiterMiddleware = (req, res, next) => {
-  const ip = req.ip;
-  const now = Date.now();
-  const windowMs = 60 * 1000; // 1 minute
-  const maxRequests = 100;
-
-  if (rateLimiter.has(ip)) {
-    const data = rateLimiter.get(ip);
-    if (now - data.timestamp < windowMs) {
-      if (data.count >= maxRequests) {
-        return res.status(429).json({ 
-          success: false, 
-          message: 'Too many requests. Please try again later.' 
-        });
-      }
-      data.count++;
-    } else {
-      data.count = 1;
-      data.timestamp = now;
-    }
-  } else {
-    rateLimiter.set(ip, { count: 1, timestamp: now });
-  }
-
-  next();
-};
-
-app.use(rateLimiterMiddleware);
+// Apply global rate limiting
+app.use('/api/', apiLimiter);
 
 // Helper Functions
 const generateToken = (userId, email, role) => {
@@ -133,7 +120,7 @@ const logActivity = (userId, activity, details = {}) => {
 // ================== AUTHENTICATION ROUTES ==================
 
 // Signup
-app.post('/api/auth/signup', async (req, res) => {
+app.post('/api/auth/signup', authLimiter, async (req, res) => {
   try {
     const { fullName, firstName, lastName, email, password, phone, country, accountType, currency, dateOfBirth, address } = req.body;
 
@@ -316,7 +303,7 @@ app.post('/api/auth/signup', async (req, res) => {
 });
 
 // Login
-app.post('/api/auth/login', async (req, res) => {
+app.post('/api/auth/login', authLimiter, async (req, res) => {
   try {
     const { email, password, rememberMe } = req.body;
 
@@ -412,12 +399,12 @@ app.get('/api/user/profile', verifyToken, (req, res) => {
 });
 
 // Logout
-app.post('/api/auth/logout', (req, res) => {
+app.post('/api/auth/logout', apiLimiter, (req, res) => {
   res.json({ success: true, message: 'Logout successful' });
 });
 
 // Social Login
-app.post('/api/auth/social-login', async (req, res) => {
+app.post('/api/auth/social-login', authLimiter, async (req, res) => {
   try {
     const { provider, socialId, email, name, givenName, familyName, picture } = req.body;
 
@@ -471,7 +458,7 @@ app.post('/api/auth/social-login', async (req, res) => {
 });
 
 // Complete social registration
-app.post('/api/auth/social-complete', async (req, res) => {
+app.post('/api/auth/social-complete', authLimiter, async (req, res) => {
   try {
     const { 
       provider, 
