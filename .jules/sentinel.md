@@ -1,0 +1,4 @@
+## 2024-05-15 - WAF Bypass via Middleware Ordering
+**Vulnerability:** The Web Application Firewall (WAF) middleware was positioned before the body-parsing middleware (`express.json()`). This caused `req.body` to be `undefined` when the WAF executed, allowing malicious JSON payloads to bypass regex inspection entirely.
+**Learning:** `JSON.stringify(undefined)` returns a literal `"undefined"` (or the value `undefined` depending on implementation, but in the WAF logic it resulted in a string that didn't match malicious patterns), meaning any security checks relying on `req.body` are effectively disabled if the body has not been parsed yet.
+**Prevention:** Always ensure that content-inspection middleware (WAF, sanitization, validation) is placed AFTER the appropriate body-parsing middleware in the Express stack. Use a "Tiered Defense" approach: Tier 1 (Connection/Request Hardening) -> Tier 2 (Rate Limiting) -> Tier 3 (Body Parsing) -> Tier 4 (Content Inspection/WAF).
