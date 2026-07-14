@@ -14,9 +14,17 @@ let users = [];
  * Generate JWT Token
  */
 const generateToken = (userId, email, role) => {
+  if (!process.env.JWT_SECRET) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('FATAL: JWT_SECRET is not defined in production environment');
+    }
+    // For development, provide a warning but allow a default (though ideally still from env)
+    console.warn('WARNING: JWT_SECRET is not defined. Using insecure default for development only.');
+  }
+
   return jwt.sign(
     { id: userId, email, role },
-    process.env.JWT_SECRET || 'amenires-jwt-secret-key',
+    process.env.JWT_SECRET || 'dev-insecure-fallback-secret',
     { expiresIn: '24h' }
   );
 };
