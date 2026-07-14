@@ -36,13 +36,22 @@ const {
   loginSlowDown
 } = require('./middleware/infrastructureHardening');
 
-// Enhanced Security Middleware Stack
+// --- TIERED SECURITY MIDDLEWARE STACK ---
+
+// TIER 1: Connection & Request Hardening (Cheap, fast checks)
 app.use(securityHeaders);
-app.use(wafMiddleware);
 app.use(ipFilterMiddleware);
 app.use(requestSizeLimit('10kb'));
 
-// Rate Limiting
+// CORS Configuration (Must be before any response is sent)
+app.use(cors({
+  origin: '*',
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
+
+// TIER 2: Rate Limiting & Denial of Service Mitigation
 app.use('/api/', globalRateLimiter);
 app.use('/api/auth', authRateLimiter);
 app.use('/api/auth/login', loginRateLimiter);
@@ -53,19 +62,12 @@ app.use('/api/admin', sensitiveRateLimiter);
 app.use('/api/', apiSlowDown);
 app.use('/api/auth', loginSlowDown);
 
-// CORS Configuration
-app.use(cors({
-  origin: '*',
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
-  allowedHeaders: ['Content-Type', 'Authorization']
-}));
-
-// Body Parser
+// TIER 3: Parsing (Necessary for content inspection)
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 
-// Data Sanitization
+// TIER 4: Content Inspection & Data Sanitization (Depends on Tier 3)
+app.use(wafMiddleware);
 app.use(mongoSanitize());
 app.use(xss());
 app.use(hpp());
