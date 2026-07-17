@@ -36,8 +36,21 @@ const {
   loginSlowDown
 } = require('./middleware/infrastructureHardening');
 
-// Enhanced Security Middleware Stack
+// CORS Configuration
+app.use(cors({
+  origin: '*',
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
+
+// Body Parser - MUST be loaded before any middleware that inspects req.body (like WAF)
+app.use(express.json({ limit: '10kb' }));
+app.use(express.urlencoded({ extended: true, limit: '10kb' }));
+
+// Enhanced Security Middleware Stack (Tiered Defense)
 app.use(securityHeaders);
+// WAF is loaded after body parsing to ensure req.body is parsed and not undefined
 app.use(wafMiddleware);
 app.use(ipFilterMiddleware);
 app.use(requestSizeLimit('10kb'));
@@ -52,18 +65,6 @@ app.use('/api/admin', sensitiveRateLimiter);
 // Slow Down Middleware
 app.use('/api/', apiSlowDown);
 app.use('/api/auth', loginSlowDown);
-
-// CORS Configuration
-app.use(cors({
-  origin: '*',
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
-  allowedHeaders: ['Content-Type', 'Authorization']
-}));
-
-// Body Parser
-app.use(express.json({ limit: '10kb' }));
-app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 
 // Data Sanitization
 app.use(mongoSanitize());
