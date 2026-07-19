@@ -36,13 +36,12 @@ const {
   loginSlowDown
 } = require('./middleware/infrastructureHardening');
 
-// Enhanced Security Middleware Stack
+// Enhanced Security Middleware Stack (Tier 1: Request Hardening & Filtering)
 app.use(securityHeaders);
-app.use(wafMiddleware);
 app.use(ipFilterMiddleware);
 app.use(requestSizeLimit('10kb'));
 
-// Rate Limiting
+// Rate Limiting (Tier 2: Traffic Control)
 app.use('/api/', globalRateLimiter);
 app.use('/api/auth', authRateLimiter);
 app.use('/api/auth/login', loginRateLimiter);
@@ -61,9 +60,13 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
-// Body Parser
+// Body Parser (Tier 3: Parsing Inputs)
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
+
+// WAF Middleware (Tier 4: Inspection & Sanitization)
+// Run after body parsers so req.body is parsed and inspected
+app.use(wafMiddleware);
 
 // Data Sanitization
 app.use(mongoSanitize());
