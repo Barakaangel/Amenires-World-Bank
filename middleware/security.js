@@ -8,6 +8,8 @@ const bcrypt = require('bcryptjs');
 
 /**
  * Generate Secure Password
+ * Hardened using cryptographically secure random values (CSPRNG via crypto.randomInt)
+ * and Fisher-Yates shuffle to ensure secure, unpredictable password generation.
  */
 const generateSecurePassword = (length = 24) => {
   const uppercase = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -16,21 +18,28 @@ const generateSecurePassword = (length = 24) => {
   const symbols = '!@#$%^&*()_+-=[]{}|;:,.<>?';
   
   const allChars = uppercase + lowercase + numbers + symbols;
-  let password = '';
+  const passwordArr = [];
   
-  // Ensure at least one of each type
-  password += uppercase[Math.floor(Math.random() * uppercase.length)];
-  password += lowercase[Math.floor(Math.random() * lowercase.length)];
-  password += numbers[Math.floor(Math.random() * numbers.length)];
-  password += symbols[Math.floor(Math.random() * symbols.length)];
+  // Ensure at least one of each type using secure random integers
+  passwordArr.push(uppercase[crypto.randomInt(0, uppercase.length)]);
+  passwordArr.push(lowercase[crypto.randomInt(0, lowercase.length)]);
+  passwordArr.push(numbers[crypto.randomInt(0, numbers.length)]);
+  passwordArr.push(symbols[crypto.randomInt(0, symbols.length)]);
   
-  // Fill the rest
-  for (let i = password.length; i < length; i++) {
-    password += allChars[Math.floor(Math.random() * allChars.length)];
+  // Fill the rest of the length using secure random character selection
+  for (let i = passwordArr.length; i < length; i++) {
+    passwordArr.push(allChars[crypto.randomInt(0, allChars.length)]);
   }
   
-  // Shuffle the password
-  return password.split('').sort(() => Math.random() - 0.5).join('');
+  // Shuffle the password array securely using Fisher-Yates algorithm and crypto.randomInt
+  for (let i = passwordArr.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(0, i + 1);
+    const temp = passwordArr[i];
+    passwordArr[i] = passwordArr[j];
+    passwordArr[j] = temp;
+  }
+
+  return passwordArr.join('');
 };
 
 /**
