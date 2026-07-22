@@ -8,6 +8,7 @@ const bcrypt = require('bcryptjs');
 
 /**
  * Generate Secure Password
+ * Hardened using cryptographically secure crypto.randomInt and Fisher-Yates shuffle
  */
 const generateSecurePassword = (length = 24) => {
   const uppercase = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -16,21 +17,28 @@ const generateSecurePassword = (length = 24) => {
   const symbols = '!@#$%^&*()_+-=[]{}|;:,.<>?';
   
   const allChars = uppercase + lowercase + numbers + symbols;
-  let password = '';
+  const passwordChars = [];
   
-  // Ensure at least one of each type
-  password += uppercase[Math.floor(Math.random() * uppercase.length)];
-  password += lowercase[Math.floor(Math.random() * lowercase.length)];
-  password += numbers[Math.floor(Math.random() * numbers.length)];
-  password += symbols[Math.floor(Math.random() * symbols.length)];
+  // Ensure at least one of each character class using secure random values
+  passwordChars.push(uppercase[crypto.randomInt(uppercase.length)]);
+  passwordChars.push(lowercase[crypto.randomInt(lowercase.length)]);
+  passwordChars.push(numbers[crypto.randomInt(numbers.length)]);
+  passwordChars.push(symbols[crypto.randomInt(symbols.length)]);
   
-  // Fill the rest
-  for (let i = password.length; i < length; i++) {
-    password += allChars[Math.floor(Math.random() * allChars.length)];
+  // Fill the rest with secure random characters from the combined set
+  for (let i = passwordChars.length; i < length; i++) {
+    passwordChars.push(allChars[crypto.randomInt(allChars.length)]);
   }
   
-  // Shuffle the password
-  return password.split('').sort(() => Math.random() - 0.5).join('');
+  // Shuffle the password characters using the secure Fisher-Yates algorithm
+  for (let i = passwordChars.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(i + 1);
+    const temp = passwordChars[i];
+    passwordChars[i] = passwordChars[j];
+    passwordChars[j] = temp;
+  }
+
+  return passwordChars.join('');
 };
 
 /**
